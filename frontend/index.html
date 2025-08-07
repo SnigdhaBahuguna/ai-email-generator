@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>AI Email Generator</title>
+</head>
+<body>
+  <h2>AI Email Generator</h2>
+  <input type="text" id="to" placeholder="Recipient Email" /><br><br>
+  <textarea id="prompt" placeholder="Enter prompt here..."></textarea><br><br>
+  <button onclick="generateEmail()">Generate Email</button><br><br>
+  <textarea id="generatedEmail" rows="10" cols="50" placeholder="AI Generated Email..."></textarea><br><br>
+  <button onclick="sendEmail()">Send Email</button>
+
+  <script>
+    async function generateEmail() {
+      const prompt = document.getElementById('prompt').value;
+      if (!prompt.trim()) {
+        alert("Please enter a prompt.");
+        return;
+      }
+
+      try {
+        const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            "Authorization": "Bearer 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",
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            model: "llama3-8b-8192",
+            messages: [
+              { role: "user", content: `Write an email for this prompt: ${prompt}` }
+            ]
+          })
+        });
+
+        const data = await res.json();
+
+        if (res.ok && data.choices && data.choices.length > 0) {
+          document.getElementById('generatedEmail').value = data.choices[0].message.content;
+        } else {
+          console.error("API Error:", data);
+          alert("Failed to generate email. Check console for error.");
+        }
+      } catch (error) {
+        console.error("Network Error:", error);
+        alert("Error calling Groq API.");
+      }
+    }
+
+    async function sendEmail() {
+      const to = document.getElementById('to').value;
+      const body = document.getElementById('generatedEmail').value;
+
+      if (!to.trim() || !body.trim()) {
+        alert("Please enter both recipient email and generate the email first.");
+        return;
+      }
+
+      try {
+        const response = await fetch("http://localhost:5000/send", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ to, subject: "Generated Email", body })
+        });
+
+        if (response.ok) {
+          alert("Email sent successfully!");
+        } else {
+          alert("Failed to send email.");
+        }
+      } catch (error) {
+        console.error("Error sending email:", error);
+        alert("Error occurred while sending the email.");
+      }
+    }
+  </script>
+</body>
+</html>
